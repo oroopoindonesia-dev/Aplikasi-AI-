@@ -1,0 +1,787 @@
+```html
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Physript AI - Intelligent Physics-Based Terminal</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Marked.js for beautiful Markdown rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        /* Desain scrollbar kustom agar terasa seperti terminal siber */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3b82f6;
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #60a5fa;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+        }
+        .glow-text {
+            text-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+        }
+        .glow-border:focus-within {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
+            border-color: rgba(59, 130, 246, 0.6);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col overflow-hidden font-sans">
+
+    <!-- Latar Belakang Canvas Physript Interaktif -->
+    <canvas id="physriptCanvas" class="absolute inset-0 z-0 pointer-events-auto"></canvas>
+
+    <!-- Kontainer Utama -->
+    <div class="relative z-10 flex flex-col h-screen w-full max-w-7xl mx-auto p-4 md:p-6 overflow-hidden">
+        
+        <!-- Header / Kepala Halaman -->
+        <header class="flex items-center justify-between mb-4 glass-panel p-4 rounded-2xl shadow-xl">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center shadow-lg shadow-blue-500/30 animate-pulse">
+                    <i class="fa-solid fa-atom text-xl text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-wider text-blue-400 glow-text flex items-center gap-2">
+                        PHYSRIPT <span class="text-xs bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded-full border border-blue-500/30 font-mono">v2.6</span>
+                    </h1>
+                    <p class="text-[10px] text-slate-400 font-mono">INTELLIGENT PHYSICS-SCRIPTING TERMINAL</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-2">
+                <button id="toggleConfigBtn" class="bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white px-3 py-2 rounded-xl text-xs font-mono flex items-center gap-2 border border-slate-700 transition duration-300">
+                    <i class="fa-solid fa-sliders"></i>
+                    <span class="hidden sm:inline">Setelan Physript</span>
+                </button>
+                <div class="h-2 w-2 rounded-full bg-emerald-500 animate-ping"></div>
+                <span class="text-xs font-mono text-emerald-400 hidden sm:inline">AI Engine Active</span>
+            </div>
+        </header>
+
+        <!-- Area Kerja Utama -->
+        <div class="flex-1 grid grid-cols-1 lg:grid-cols-4 gap-6 overflow-hidden relative">
+            
+            <!-- Panel Kiri: Statistik Mesin & Kontrol (Dapat disembunyikan di HP) -->
+            <div id="configPanel" class="hidden lg:flex flex-col space-y-4 lg:col-span-1 overflow-y-auto glass-panel p-5 rounded-2xl transition-all duration-300">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                    <h2 class="text-sm font-semibold tracking-wider text-blue-400 font-mono uppercase flex items-center gap-2">
+                        <i class="fa-solid fa-gauge-high"></i> Physript Controls
+                    </h2>
+                    <button id="closeConfigBtn" class="lg:hidden text-slate-400 hover:text-white">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- Live Physics Sim Adjustments -->
+                <div class="space-y-4 pt-1">
+                    <div>
+                        <div class="flex justify-between text-xs font-mono mb-1 text-slate-400">
+                            <span>Jumlah Partikel</span>
+                            <span id="particleCountVal">80</span>
+                        </div>
+                        <input type="range" id="particleCount" min="20" max="200" value="80" class="w-full accent-blue-500 bg-slate-800 h-1.5 rounded-lg appearance-none cursor-pointer">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs font-mono mb-1 text-slate-400">
+                            <span>Kekuatan Gravitasi</span>
+                            <span id="gravityVal">1.5</span>
+                        </div>
+                        <input type="range" id="gravityStrength" min="0" max="5" step="0.1" value="1.5" class="w-full accent-blue-500 bg-slate-800 h-1.5 rounded-lg appearance-none cursor-pointer">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs font-mono mb-1 text-slate-400">
+                            <span>Jarak Hubungan</span>
+                            <span id="linkDistVal">120px</span>
+                        </div>
+                        <input type="range" id="linkDistance" min="50" max="250" value="120" class="w-full accent-blue-500 bg-slate-800 h-1.5 rounded-lg appearance-none cursor-pointer">
+                    </div>
+
+                    <div>
+                        <div class="flex justify-between text-xs font-mono mb-1 text-slate-400">
+                            <span>Kecepatan Fisika</span>
+                            <span id="speedVal">1.0x</span>
+                        </div>
+                        <input type="range" id="physicsSpeed" min="0.1" max="3" step="0.1" value="1" class="w-full accent-blue-500 bg-slate-800 h-1.5 rounded-lg appearance-none cursor-pointer">
+                    </div>
+
+                    <div class="pt-1">
+                        <button id="resetPhysicsBtn" class="w-full bg-slate-800/60 hover:bg-slate-700/60 border border-slate-700 text-slate-300 text-xs py-1.5 rounded-xl font-mono transition duration-300">
+                            <i class="fa-solid fa-rotate-left mr-1"></i> Reset Setelan
+                        </button>
+                    </div>
+                </div>
+
+                <!-- INTEGRASI GEMINI: AI Physics Commander -->
+                <div class="border-t border-slate-800 pt-4 space-y-3">
+                    <h3 class="text-xs font-semibold text-blue-400 font-mono flex items-center gap-1">
+                        <span>✨ AI Physics Commander</span>
+                    </h3>
+                    <p class="text-[11px] text-slate-400 leading-normal">
+                        Kendalikan hukum fisika di layar Anda menggunakan instruksi bahasa alami lewat kekuatan AI!
+                    </p>
+                    
+                    <div class="space-y-2">
+                        <!-- Preset Cepat AI -->
+                        <div class="grid grid-cols-1 gap-1">
+                            <button onclick="applyAiPreset('Singularitas Chaos super padat dengan tarikan gravitasi tak terbatas')" class="w-full text-left text-[10px] bg-blue-950/30 hover:bg-blue-900/40 border border-blue-900/50 text-blue-300 p-1.5 rounded-lg transition flex items-center justify-between">
+                                <span>✨ Singularitas Chaos</span>
+                                <i class="fa-solid fa-wand-magic-sparkles text-[9px]"></i>
+                            </button>
+                            <button onclick="applyAiPreset('Nebula kuantum lambat dengan partikel renggang dan melayang tenang')" class="w-full text-left text-[10px] bg-blue-950/30 hover:bg-blue-900/40 border border-blue-900/50 text-blue-300 p-1.5 rounded-lg transition flex items-center justify-between">
+                                <span>✨ Nebula Kuantum</span>
+                                <i class="fa-solid fa-wind text-[9px]"></i>
+                            </button>
+                            <button onclick="applyAiPreset('Kosmos tanpa batas, tanpa gravitasi dengan kecepatan supersonik')" class="w-full text-left text-[10px] bg-blue-950/30 hover:bg-blue-900/40 border border-blue-900/50 text-blue-300 p-1.5 rounded-lg transition flex items-center justify-between">
+                                <span>✨ Kosmos Tanpa Batas</span>
+                                <i class="fa-solid fa-rocket text-[9px]"></i>
+                            </button>
+                        </div>
+
+                        <!-- Kolom Input Perintah Kustom -->
+                        <div class="space-y-1.5">
+                            <input 
+                                type="text" 
+                                id="aiPhysicsInput" 
+                                placeholder="Contoh: buat lambat sekali..." 
+                                class="w-full bg-slate-950 border border-slate-800 rounded-lg py-1.5 px-2.5 text-xs focus:outline-none focus:border-blue-500/50 text-slate-200"
+                            >
+                            <button 
+                                id="aiPhysicsBtn" 
+                                class="w-full bg-gradient-to-r from-blue-700 to-indigo-700 hover:from-blue-600 hover:to-indigo-600 text-white font-mono text-xs py-2 rounded-xl transition duration-300 flex items-center justify-center gap-1.5 shadow-lg shadow-blue-950/40"
+                            >
+                                <span id="aiPhysicsBtnText">✨ Ubah Medan Fisika</span>
+                                <i id="aiPhysicsBtnIcon" class="fa-solid fa-wand-magic-sparkles"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Info Cards -->
+                <div class="border-t border-slate-800 pt-3 mt-auto space-y-2">
+                    <div class="p-3 bg-slate-900/50 rounded-xl border border-slate-800">
+                        <div class="text-[9px] text-slate-500 font-mono">ENGINE CORE</div>
+                        <div class="text-[11px] text-slate-300 font-mono mt-0.5">Gemini 2.5 Flash Grounding</div>
+                        <div class="text-[9px] text-blue-400 font-mono mt-0.5 flex items-center gap-1">
+                            <i class="fa-solid fa-globe"></i> Live Google Search Active
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel Kanan: Chat Terminal AI Utama -->
+            <div class="flex flex-col h-full lg:col-span-3 glass-panel rounded-2xl overflow-hidden relative">
+                
+                <!-- Area Tampilan Chat -->
+                <div id="chatFeed" class="flex-1 p-4 md:p-6 overflow-y-auto space-y-6">
+                    <!-- Pesan Sambutan Awal -->
+                    <div class="flex items-start space-x-4 max-w-3xl">
+                        <div class="w-8 h-8 rounded-lg bg-blue-600 flex-shrink-0 flex items-center justify-center shadow-lg shadow-blue-500/20">
+                            <i class="fa-solid fa-atom text-sm text-white"></i>
+                        </div>
+                        <div class="space-y-2 bg-slate-900/60 p-4 rounded-2xl rounded-tl-none border border-slate-800 shadow-md">
+                            <p class="text-xs text-blue-400 font-mono tracking-wider">PHYSRIPT INTELLIGENCE</p>
+                            <div class="text-sm text-slate-300 leading-relaxed space-y-3">
+                                <p>Halo! Saya adalah <strong>Physript AI</strong>, asisten cerdas Anda yang terintegrasi secara dinamis dengan mesin simulasi fisika latar belakang.</p>
+                                <p>Tanyakan pertanyaan apa pun tentang teknologi, sains, sejarah, atau gunakan panel sebelah kiri untuk **memerintahkan AI mengubah hukum fisika** di layar Anda!</p>
+                            </div>
+                            <!-- Preset Starter Prompts -->
+                            <div class="flex flex-wrap gap-2 pt-2">
+                                <button onclick="fillPreset('Bagaimana cara kerja teknologi komputasi kuantum?')" class="text-xs bg-slate-800/80 hover:bg-blue-900/30 hover:border-blue-500/40 border border-slate-700 text-slate-300 px-3 py-1.5 rounded-lg transition duration-200">
+                                    量子 Quantum Computing?
+                                </button>
+                                <button onclick="fillPreset('Sebutkan berita teknologi terhangat minggu ini!')" class="text-xs bg-slate-800/80 hover:bg-blue-900/30 hover:border-blue-500/40 border border-slate-700 text-slate-300 px-3 py-1.5 rounded-lg transition duration-200">
+                                    📰 Berita Tech Minggu Ini
+                                </button>
+                                <button onclick="fillPreset('Jelaskan teori relativitas Einstein dengan analogi sederhana')" class="text-xs bg-slate-800/80 hover:bg-blue-900/30 hover:border-blue-500/40 border border-slate-700 text-slate-300 px-3 py-1.5 rounded-lg transition duration-200">
+                                    🌌 Teori Relativitas
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Input Panel -->
+                <div class="p-4 bg-slate-900/80 border-t border-slate-800/60">
+                    <form id="chatForm" class="flex items-center gap-2 relative">
+                        <div class="relative flex-1 glow-border rounded-xl border border-slate-700 bg-slate-950/80 transition-all">
+                            <input 
+                                type="text" 
+                                id="userInput" 
+                                placeholder="Ketik pertanyaan Anda di sini..." 
+                                class="w-full bg-transparent text-sm text-slate-100 placeholder-slate-500 py-3.5 pl-4 pr-12 focus:outline-none focus:ring-0"
+                                required
+                                autocomplete="off"
+                            >
+                            <div class="absolute right-3 top-1/2 -translate-y-1/2 flex items-center space-x-2">
+                                <button type="button" id="clearChatBtn" title="Bersihkan Obrolan" class="text-slate-500 hover:text-red-400 p-1.5 transition">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <button 
+                            type="submit" 
+                            id="sendBtn"
+                            class="bg-blue-600 hover:bg-blue-500 active:scale-95 text-white p-3.5 rounded-xl transition duration-200 shadow-lg shadow-blue-500/20 flex items-center justify-center flex-shrink-0"
+                        >
+                            <i id="sendIcon" class="fa-solid fa-paper-plane"></i>
+                        </button>
+                    </form>
+                    <div class="flex justify-between items-center mt-2 px-1 text-[10px] text-slate-500 font-mono">
+                        <span>Sistem pencarian Google Search aktif untuk akurasi data maksimal.</span>
+                        <span id="charCount">0 karakter</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Kotak Pesan Pemberitahuan Kustom -->
+    <div id="toastBox" class="fixed bottom-6 right-6 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-red-950/90 border border-red-500 text-red-200 px-4 py-3 rounded-xl shadow-2xl flex items-center space-x-3 text-xs max-w-sm">
+            <i class="fa-solid fa-triangle-exclamation text-red-400 text-lg"></i>
+            <div>
+                <p class="font-bold">Galat Terjadi</p>
+                <p id="toastMsg" class="text-red-300">Gagal memproses permintaan Anda.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURATION & ENV SETUP ---
+        const apiKey = ""; // Diisi otomatis oleh lingkungan runtime saat dieksekusi
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'physript-ai-terminal';
+
+        // Pemberitahuan Toast Kustom
+        function showToast(message) {
+            const toast = document.getElementById('toastBox');
+            const msg = document.getElementById('toastMsg');
+            msg.innerText = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 5000);
+        }
+
+        // --- PHYSRIPT INTERACTIVE CANVAS (PHYSICS ENGINE) ---
+        const canvas = document.getElementById('physriptCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let particles = [];
+        const mouse = { x: null, y: null, radius: 180 };
+
+        // Variabel penentu keadaan sistem fisika realtime
+        const params = {
+            count: 80,
+            gravity: 1.5,
+            linkDist: 120,
+            speed: 1
+        };
+
+        // Sinkronisasi slider dengan engine fisika
+        function syncSliders() {
+            document.getElementById('particleCount').value = params.count;
+            document.getElementById('particleCountVal').innerText = params.count;
+
+            document.getElementById('gravityStrength').value = params.gravity;
+            document.getElementById('gravityVal').innerText = params.gravity;
+
+            document.getElementById('linkDistance').value = params.linkDist;
+            document.getElementById('linkDistVal').innerText = params.linkDist + 'px';
+
+            document.getElementById('physicsSpeed').value = params.speed;
+            document.getElementById('speedVal').innerText = params.speed.toFixed(1) + 'x';
+        }
+
+        // Event listener penyesuaian parameter manual
+        document.getElementById('particleCount').addEventListener('input', (e) => {
+            params.count = parseInt(e.target.value);
+            document.getElementById('particleCountVal').innerText = params.count;
+            initPhysics();
+        });
+        document.getElementById('gravityStrength').addEventListener('input', (e) => {
+            params.gravity = parseFloat(e.target.value);
+            document.getElementById('gravityVal').innerText = params.gravity;
+        });
+        document.getElementById('linkDistance').addEventListener('input', (e) => {
+            params.linkDist = parseInt(e.target.value);
+            document.getElementById('linkDistVal').innerText = params.linkDist + 'px';
+        });
+        document.getElementById('physicsSpeed').addEventListener('input', (e) => {
+            params.speed = parseFloat(e.target.value);
+            document.getElementById('speedVal').innerText = params.speed.toFixed(1) + 'x';
+        });
+        document.getElementById('resetPhysicsBtn').addEventListener('click', () => {
+            params.count = 80;
+            params.gravity = 1.5;
+            params.linkDist = 120;
+            params.speed = 1;
+            syncSliders();
+            initPhysics();
+        });
+
+        // Pelacak Mouse
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+        });
+        window.addEventListener('mouseout', () => {
+            mouse.x = null;
+            mouse.y = null;
+        });
+
+        // Responsivitas Kanvas
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            initPhysics();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // Representasi objek partikel
+        class Particle {
+            constructor(x, y) {
+                this.x = x || Math.random() * canvas.width;
+                this.y = y || Math.random() * canvas.height;
+                this.vx = (Math.random() - 0.5) * 1.5;
+                this.vy = (Math.random() - 0.5) * 1.5;
+                this.radius = Math.random() * 2 + 1;
+                this.color = `rgba(${50 + Math.random() * 50}, ${120 + Math.random() * 80}, 255, ${0.4 + Math.random() * 0.4})`;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+            }
+
+            update() {
+                if (this.x < 0 || this.x > canvas.width) this.vx = -this.vx;
+                if (this.y < 0 || this.y > canvas.height) this.vy = -this.vy;
+
+                if (mouse.x != null && mouse.y != null) {
+                    let dx = mouse.x - this.x;
+                    let dy = mouse.y - this.y;
+                    let dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < mouse.radius) {
+                        let force = (mouse.radius - dist) / mouse.radius;
+                        this.vx += (dx / dist) * force * 0.1 * params.gravity;
+                        this.vy += (dy / dist) * force * 0.1 * params.gravity;
+                    }
+                }
+
+                const maxSpeed = 4.5;
+                let currentSpeed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+                if (currentSpeed > maxSpeed) {
+                    this.vx = (this.vx / currentSpeed) * maxSpeed;
+                    this.vy = (this.vy / currentSpeed) * maxSpeed;
+                }
+
+                this.x += this.vx * params.speed;
+                this.y += this.vy * params.speed;
+            }
+        }
+
+        function initPhysics() {
+            particles = [];
+            for (let i = 0; i < params.count; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function connectParticles() {
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    let dx = particles[i].x - particles[j].x;
+                    let dy = particles[i].y - particles[j].y;
+                    let dist = Math.sqrt(dx * dx + dy * dy);
+
+                    if (dist < params.linkDist) {
+                        let alpha = (1 - (dist / params.linkDist)) * 0.15;
+                        ctx.strokeStyle = `rgba(59, 130, 246, ${alpha})`;
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        function animatePhysics() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            connectParticles();
+            requestAnimationFrame(animatePhysics);
+        }
+
+        window.addEventListener('click', (e) => {
+            if (e.target.id === 'physriptCanvas') {
+                for (let i = 0; i < 8; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const speed = Math.random() * 3 + 1;
+                    const p = new Particle(e.clientX, e.clientY);
+                    p.vx = Math.cos(angle) * speed;
+                    p.vy = Math.sin(angle) * speed;
+                    particles.push(p);
+                    if (particles.length > params.count + 20) {
+                        particles.shift();
+                    }
+                }
+            }
+        });
+
+        // Memulai Canvas
+        window.onload = function() {
+            resizeCanvas();
+            animatePhysics();
+        };
+
+        // --- MOBILE CONFIGURATION DISPLAY CONTROLLER ---
+        const toggleConfigBtn = document.getElementById('toggleConfigBtn');
+        const closeConfigBtn = document.getElementById('closeConfigBtn');
+        const configPanel = document.getElementById('configPanel');
+
+        toggleConfigBtn.addEventListener('click', () => {
+            configPanel.classList.toggle('hidden');
+            configPanel.classList.toggle('flex');
+            configPanel.classList.add('fixed', 'inset-y-0', 'left-0', 'z-40', 'w-72', 'm-4');
+        });
+
+        closeConfigBtn.addEventListener('click', () => {
+            configPanel.classList.add('hidden');
+            configPanel.classList.remove('flex');
+        });
+
+
+        // --- GEMINI 2.5 FLASH INTEGRATION ---
+        const chatForm = document.getElementById('chatForm');
+        const userInput = document.getElementById('userInput');
+        const chatFeed = document.getElementById('chatFeed');
+        const sendBtn = document.getElementById('sendBtn');
+        const sendIcon = document.getElementById('sendIcon');
+        const charCountDisplay = document.getElementById('charCount');
+
+        userInput.addEventListener('input', () => {
+            charCountDisplay.innerText = `${userInput.value.length} karakter`;
+        });
+
+        function fillPreset(text) {
+            userInput.value = text;
+            charCountDisplay.innerText = `${text.length} karakter`;
+            userInput.focus();
+        }
+
+        document.getElementById('clearChatBtn').addEventListener('click', () => {
+            chatFeed.innerHTML = `
+                <div class="flex items-start space-x-4 max-w-3xl">
+                    <div class="w-8 h-8 rounded-lg bg-blue-600 flex-shrink-0 flex items-center justify-center shadow-lg shadow-blue-500/20">
+                        <i class="fa-solid fa-atom text-sm text-white"></i>
+                    </div>
+                    <div class="space-y-2 bg-slate-900/60 p-4 rounded-2xl rounded-tl-none border border-slate-800 shadow-md">
+                        <p class="text-xs text-blue-400 font-mono tracking-wider">PHYSRIPT INTELLIGENCE</p>
+                        <p class="text-sm text-slate-300">Terminal dibersihkan dengan sukses. Ajukan pertanyaan baru kapan pun!</p>
+                    </div>
+                </div>
+            `;
+        });
+
+        // Menampilkan pesan ke dalam Feed obrolan
+        function appendMessage(role, text, sources = [], isSystemNotification = false) {
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex items-start space-x-4 max-w-3xl ${role === 'user' ? 'ml-auto justify-end' : ''}`;
+
+            const avatar = role === 'user' 
+                ? `<div class="w-8 h-8 rounded-lg bg-slate-800 flex-shrink-0 flex items-center justify-center border border-slate-700 text-slate-300 font-mono text-xs">US</div>`
+                : `<div class="w-8 h-8 rounded-lg ${isSystemNotification ? 'bg-indigo-600' : 'bg-blue-600'} flex-shrink-0 flex items-center justify-center shadow-lg shadow-blue-500/20"><i class="fa-solid fa-atom text-sm text-white"></i></div>`;
+
+            const bgClass = role === 'user' 
+                ? 'bg-blue-900/40 border-blue-500/30' 
+                : (isSystemNotification ? 'bg-indigo-950/40 border-indigo-500/30' : 'bg-slate-900/60 border-slate-800');
+            
+            const label = role === 'user' 
+                ? 'PENGGUNA' 
+                : (isSystemNotification ? '✨ SYSTEM COMMANDER' : 'PHYSRIPT INTELLIGENCE');
+            
+            const labelColor = role === 'user' 
+                ? 'text-slate-400' 
+                : (isSystemNotification ? 'text-indigo-400' : 'text-blue-400');
+
+            const renderedHtml = marked.parse(text);
+
+            let sourcesHtml = '';
+            if (sources && sources.length > 0) {
+                sourcesHtml = `
+                    <div class="mt-4 pt-3 border-t border-slate-800/80">
+                        <p class="text-[10px] text-slate-500 font-mono uppercase tracking-wider mb-2"><i class="fa-solid fa-network-wired"></i> Sumber Web:</p>
+                        <div class="flex flex-wrap gap-1.5">
+                            ${sources.map(source => `
+                                <a href="${source.uri}" target="_blank" rel="noopener noreferrer" class="text-[10px] bg-slate-950 hover:bg-blue-950/40 text-blue-400 hover:text-blue-300 px-2 py-1 rounded-md border border-slate-800 hover:border-blue-500/30 transition flex items-center gap-1">
+                                    <i class="fa-solid fa-globe text-[8px]"></i>
+                                    ${source.title ? (source.title.length > 25 ? source.title.substring(0, 25) + '...' : source.title) : 'Tautan'}
+                                </a>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            wrapper.innerHTML = `
+                ${role === 'user' ? '' : avatar}
+                <div class="space-y-1.5 ${bgClass} p-4 rounded-2xl border shadow-md flex-1">
+                    <p class="text-xs ${labelColor} font-mono tracking-wider">${label}</p>
+                    <div class="text-sm text-slate-200 leading-relaxed prose prose-invert max-w-none">
+                        ${renderedHtml}
+                    </div>
+                    ${sourcesHtml}
+                </div>
+                ${role === 'user' ? avatar : ''}
+            `;
+
+            chatFeed.appendChild(wrapper);
+            chatFeed.scrollTo({ top: chatFeed.scrollHeight, behavior: 'smooth' });
+        }
+
+        // Panggilan API Gemini dasar dengan penanganan backoff eksponensial
+        async function fetchGeminiWithBackoff(userQuery, retries = 5, delay = 1000) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const systemPrompt = `Anda adalah Physript AI, kecerdasan buatan komprehensif yang menyatu dengan simulasi fisik interaktif. Selalu berikan jawaban dalam bahasa Indonesia yang berbobot, cerdas, ramah, dan mendalam. Gunakan format markdown yang rapi.`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                tools: [{ "google_search": {} }]
+            };
+
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (response.ok) {
+                        return await response.json();
+                    }
+                } catch (err) {}
+                await new Promise(resolve => setTimeout(resolve, delay));
+                delay *= 2;
+            }
+            throw new Error("Gagal memperoleh respons. Koneksi Anda tidak stabil atau API Key bermasalah.");
+        }
+
+        // Penanganan Pengiriman Form Obrolan
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const query = userInput.value.trim();
+            if (!query) return;
+
+            appendMessage('user', query);
+            userInput.value = '';
+            charCountDisplay.innerText = '0 karakter';
+
+            const loader = document.createElement('div');
+            loader.className = "flex items-start space-x-4 max-w-3xl";
+            loader.innerHTML = `
+                <div class="w-8 h-8 rounded-lg bg-blue-600 flex-shrink-0 flex items-center justify-center animate-spin">
+                    <i class="fa-solid fa-atom text-sm text-white"></i>
+                </div>
+                <div class="space-y-2 bg-slate-900/40 p-4 rounded-2xl rounded-tl-none border border-slate-800 shadow-md">
+                    <p class="text-xs text-blue-400 font-mono tracking-wider">PHYSRIPT INTERPRETER</p>
+                    <div class="flex items-center space-x-2 text-slate-400 text-sm py-1 font-mono">
+                        <i class="fa-solid fa-satellite-dish animate-bounce"></i>
+                        <span>Melacak informasi waktu nyata...</span>
+                    </div>
+                </div>
+            `;
+            chatFeed.appendChild(loader);
+            chatFeed.scrollTo({ top: chatFeed.scrollHeight, behavior: 'smooth' });
+
+            userInput.disabled = true;
+            sendBtn.disabled = true;
+            sendIcon.className = "fa-solid fa-circle-notch animate-spin";
+
+            try {
+                const data = await fetchGeminiWithBackoff(query);
+                chatFeed.removeChild(loader);
+
+                const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "Maaf, tidak ada respons yang diterima.";
+                const attributions = data.candidates?.[0]?.groundingMetadata?.groundingAttributions?.map(attr => ({
+                    uri: attr.web?.uri,
+                    title: attr.web?.title
+                })) || [];
+
+                appendMessage('ai', aiText, attributions);
+
+                // Ledakan partikel kecil saat respons berhasil diterima
+                for (let k = 0; k < 10; k++) {
+                    particles.push(new Particle());
+                }
+
+            } catch (error) {
+                chatFeed.removeChild(loader);
+                showToast(error.message);
+                appendMessage('ai', "❌ **System Error:** Maaf, kami mengalami pemutusan sambungan saat memproses jawaban.");
+            } finally {
+                userInput.disabled = false;
+                sendBtn.disabled = false;
+                sendIcon.className = "fa-solid fa-paper-plane";
+                userInput.focus();
+            }
+        });
+
+
+        // --- INTEGRASI BARU: AI PHYSICS COMMANDER (JSON STRUKTUR) ---
+        const aiPhysicsInput = document.getElementById('aiPhysicsInput');
+        const aiPhysicsBtn = document.getElementById('aiPhysicsBtn');
+        const aiPhysicsBtnText = document.getElementById('aiPhysicsBtnText');
+        const aiPhysicsBtnIcon = document.getElementById('aiPhysicsBtnIcon');
+
+        // Fungsi pemicu utama AI Physics Commander
+        async function triggerAiPhysicsCommand(commandText) {
+            if (!commandText.trim()) {
+                showToast("Tuliskan instruksi terlebih dahulu.");
+                return;
+            }
+
+            // Tampilkan status memproses pada tombol
+            aiPhysicsBtn.disabled = true;
+            aiPhysicsInput.disabled = true;
+            aiPhysicsBtnText.innerText = "Merestrukturisasi Dimensi...";
+            aiPhysicsBtnIcon.className = "fa-solid fa-circle-notch animate-spin";
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const systemPrompt = `Anda adalah sistem pengatur parameter mesin fisika Physript. Tugas Anda adalah menerjemahkan instruksi puitis atau deskriptif pengguna mengenai dinamika fisik latar belakang ke dalam angka parameter yang valid. 
+            
+            Hasilkan respons HANYA dalam bentuk format JSON terstruktur yang valid dengan kunci-kunci berikut:
+            - count: (integer, berkisar antara 20 sampai 200, mewakili kepadatan partikel)
+            - gravity: (desimal/float, berkisar antara 0.0 sampai 5.0, mewakili daya tarik magnet kursor)
+            - linkDist: (integer, berkisar antara 50 sampai 250, mewakili jarak jaring ikat antar partikel)
+            - speed: (desimal/float, berkisar antara 0.1 sampai 3.0, mewakili laju kecepatan pergerakan simulasi)
+            - explanation: (string bahasa Indonesia singkat maksimal 2 kalimat yang menjelaskan secara fiksi ilmiah tentang konfigurasi dimensi ini)`;
+
+            const payload = {
+                contents: [{ parts: [{ text: `Terjemahkan perintah ini: "${commandText}"` }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            count: { type: "INTEGER" },
+                            gravity: { type: "NUMBER" },
+                            linkDist: { type: "INTEGER" },
+                            speed: { type: "NUMBER" },
+                            explanation: { type: "STRING" }
+                        },
+                        required: ["count", "gravity", "linkDist", "speed", "explanation"]
+                    }
+                }
+            };
+
+            // Implementasi backoff ekponensial untuk pengubahan parameter
+            let retries = 5;
+            let delay = 1000;
+            let responseData = null;
+
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+                    if (response.ok) {
+                        responseData = await response.json();
+                        break;
+                    }
+                } catch (e) {}
+                await new Promise(resolve => setTimeout(resolve, delay));
+                delay *= 2;
+            }
+
+            try {
+                if (!responseData) throw new Error("Koneksi gagal atau perintah ditolak oleh server.");
+
+                const resultJson = JSON.parse(responseData.candidates[0].content.parts[0].text);
+
+                // Terapkan parameter baru ke dalam Engine secara langsung
+                params.count = Math.max(20, Math.min(200, resultJson.count || 80));
+                params.gravity = Math.max(0, Math.min(5, resultJson.gravity || 1.5));
+                params.linkDist = Math.max(50, Math.min(250, resultJson.linkDist || 120));
+                params.speed = Math.max(0.1, Math.min(3, resultJson.speed || 1.0));
+
+                // Perbarui visualisasi slider kontrol
+                syncSliders();
+
+                // Re-inisialisasi partikel sesuai dengan kapasitas kepadatan baru
+                initPhysics();
+
+                // Beritahukan perubahan kepada pengguna di area chat feed
+                appendMessage('system-ai', `**[AI PHYSICS CORE MODIFIED]**\n\n* **Suhu/Kepadatan:** ${params.count} Partikel\n* **Tarikan Gravitasi:** ${params.gravity}x\n* **Jaringan Magnet:** ${params.linkDist}px\n* **Laju Ruang:** ${params.speed}x\n\n🚀 *Transmisi AI:* ${resultJson.explanation}`, [], true);
+
+                // Ledakan partikel khusus di area kursor
+                for (let s = 0; s < 25; s++) {
+                    particles.push(new Particle(canvas.width / 2, canvas.height / 2));
+                }
+
+                // Bersihkan input kustom setelah berhasil
+                aiPhysicsInput.value = '';
+
+            } catch (error) {
+                showToast("Gagal menerjemahkan dimensi fisik.");
+                console.error(error);
+            } finally {
+                aiPhysicsBtn.disabled = false;
+                aiPhysicsInput.disabled = false;
+                aiPhysicsBtnText.innerText = "✨ Ubah Medan Fisika";
+                aiPhysicsBtnIcon.className = "fa-solid fa-wand-magic-sparkles";
+            }
+        }
+
+        // Kirim perintah melalui input manual
+        aiPhysicsBtn.addEventListener('click', () => {
+            triggerAiPhysicsCommand(aiPhysicsInput.value);
+        });
+
+        aiPhysicsInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                triggerAiPhysicsCommand(aiPhysicsInput.value);
+            }
+        });
+
+        // Menangani pemicu preset cepat
+        function applyAiPreset(prompt) {
+            triggerAiPhysicsCommand(prompt);
+        }
+    </script>
+</body>
+</html>```
+
+```
